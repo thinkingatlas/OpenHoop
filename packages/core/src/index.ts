@@ -14,6 +14,8 @@ export * from './deviceInfo';
 export * from './config';
 export * from './bandActions';
 export * from './alarm';
+export * from './reminders';
+export * from './quickAdd';
 export * from './ecg';
 export * from './signals';
 export * from './rawStreams';
