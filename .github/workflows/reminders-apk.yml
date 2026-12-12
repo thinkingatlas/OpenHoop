@@ -1,0 +1,81 @@
+name: Reminders APK
+
+# Builds an installable Android APK for the `reminders` branch on every push.
+# Same steps as the Android job in apps.yml, without the emulator check and the release path.
+# The APK is signed with the public debug key: for testing only, never for publishing.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [reminders]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reminders-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Reminder tests
+        run: npx vitest run packages/core/test/reminders.test.ts packages/core/test/quickAdd.test.ts packages/sim/test/reminders.test.ts
+
+  android:
+    name: Android APK (debug-signed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/mobile/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Install workspace packages the app imports by path
+        run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm ci
+      - run: npx expo prebuild --platform android --clean --no-install
+      - name: Mark test builds
+        run: echo "::warning::This APK is signed with the public debug key. Use it for testing only."
+      - name: Build APK (release build type, debug key)
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --build-cache "-PreactNativeArchitectures=arm64-v8a"
+      - name: Collect the APK
+        run: |
+          short=$(echo "$GITHUB_SHA" | cut -c1-7)
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/OpenHoop-reminders-$short.apk"
+          ls -l "$RUNNER_TEMP"/OpenHoop-reminders-*.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openhoop-reminders-android
+          path: ${{ runner.temp }}/OpenHoop-reminders-*.apk
+          if-no-files-found: error
+          retention-days: 30
