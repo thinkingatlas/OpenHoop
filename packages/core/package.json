@@ -22,7 +22,9 @@
     "./sample-csv": "./src/sampleCsv.ts",
     "./clock-drift": "./src/clockDrift.ts",
     "./set-phases": "./src/setPhases.ts",
-    "./days-json": "./src/daysJson.ts"
+    "./days-json": "./src/daysJson.ts",
+    "./reminders": "./src/reminders.ts",
+    "./quick-add": "./src/quickAdd.ts"
   },
   "dependencies": {
     "@noble/hashes": "^2.5.0",

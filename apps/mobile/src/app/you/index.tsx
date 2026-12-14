@@ -57,6 +57,7 @@ function Shortcuts() {
     <>
       <CapHeader title={t('more.tools')} />
       <ListGroup>
+        <ListRow icon={tile(colors, 'alarm', 'purple')} title={t('reminders.row')} subtitle={t('reminders.rowSub')} href="/reminders" testID="you-reminders" />
         <ListRow icon={tile(colors, 'alarm', 'purple')} title={t('more.sleepPlanner')} href="/sleep/tonight" testID="you-sleep-planner" />
         <ListRow icon={tile(colors, 'report', 'plain')} title={t('more.reports')} href="/week" testID="you-reports" />
         <ListRow

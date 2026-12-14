@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { AppDataContext, LiveDataContext } from '@/data/context';
 import { createFixtureDays, createFixtureDevice, createFixtureSettings } from '@/data/fixtureSource';
 import { DEFAULT_ALARM_PLAN } from '@/data/alarm';
+import { EMPTY_REMINDERS, type ReminderActions } from '@/data/reminders';
 import { IDLE_CALCULATION } from '@/data/calculationChoice';
 import { NO_BACKGROUND_VIEW } from '@/data/backgroundSync/view';
 import { NO_BACKUP, type BackupActions } from '@/data/backup/state';
@@ -52,6 +53,22 @@ export function fixtureBandActions(): BandActions {
 
 export function fixtureAlarmActions(): AlarmActions {
   return { save: async () => 'on-band', ring: async () => true };
+}
+
+export function fixtureReminderActions(): ReminderActions {
+  return {
+    add: async () => 'added',
+    remove: async () => undefined,
+    done: async () => undefined,
+    snooze: async () => undefined,
+    setLead: async () => undefined,
+    setSettings: async () => undefined,
+    loadToBand: async () => true,
+    clearBand: async () => true,
+    testBuzz: async () => true,
+    findCalendars: async () => undefined,
+    setCalendar: async () => undefined,
+  };
 }
 
 export function fixtureEcgActions(): EcgActions {
@@ -139,6 +156,8 @@ export function fixtureAppData(language: Language = 'en', overrides: AppDataOver
     bandActions: fixtureBandActions(),
     alarm: { plan: DEFAULT_ALARM_PLAN, armed: null, events: [], problem: null, smartAvailable: true, smartLog: [] },
     alarmActions: fixtureAlarmActions(),
+    reminders: EMPTY_REMINDERS,
+    reminderActions: fixtureReminderActions(),
     ecgRecordings: [],
     ecgWrist: 'left',
     ecgActions: fixtureEcgActions(),

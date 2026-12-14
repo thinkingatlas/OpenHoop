@@ -25,6 +25,7 @@ import type { HrvPoint, MotionPoint, RespiratoryPoint, SkinTempPoint } from './n
 import type { HrBroadcastState } from './hrBroadcast';
 import type { BandNameRecord, ClockSyncRecord } from './bandClock';
 import type { PermissionState } from './notifier';
+import type { ReminderActions, RemindersView } from './reminders';
 
 import type { EditableSleep, SleepEditRequest, SleepRoleAction, SleepRoleUndo } from './sleepEditForm';
 import type { SmartRing } from './smartWakeLog';
@@ -356,6 +357,8 @@ export interface AppData {
   bandActions: BandActions;
   alarm: AlarmView;
   alarmActions: AlarmActions;
+  reminders: RemindersView;
+  reminderActions: ReminderActions;
   ecgRecordings: EcgSummary[];
   ecgWrist: Wrist;
   ecgActions: EcgActions;

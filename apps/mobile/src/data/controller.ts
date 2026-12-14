@@ -305,6 +305,8 @@ import {
   type SyncBattery,
 } from './notificationState';
 import { expoNotifier, type Notifier, type PermissionState } from './notifier';
+import { EMPTY_REMINDERS, ReminderRunner } from './reminderRunner';
+import type { RemindersView } from './reminders';
 import { otherSleepSpans, recomputeFrom, sleepRoleRequest, sleepRoleUndo, type EditableSleep, type SleepEditRequest, type SleepRoleAction, type SleepRoleUndo } from './sleepEditForm';
 import type { SampleFile, SampleFilesResult } from './sampleFiles';
 import { vendorFrom } from './vendorExport/preview';
@@ -426,6 +428,7 @@ export interface Snapshot {
   setAside: SetAsideItem[];
   pendingDelete: PendingDelete | null;
   alarm: AlarmView;
+  reminders: RemindersView;
   ecgRecordings: EcgSummary[];
   ecgWrist: Wrist;
   ecgLive: EcgLiveState;
@@ -633,6 +636,7 @@ export class AppController {
       setAside: [],
       pendingDelete: null,
       alarm: { plan: DEFAULT_ALARM_PLAN, armed: null, events: [], problem: null, smartAvailable: false, smartLog: [], batteryOptimised: null },
+      reminders: EMPTY_REMINDERS,
       ecgRecordings: [],
       ecgWrist: 'left',
       ecgLive: IDLE_ECG,
@@ -832,6 +836,7 @@ export class AppController {
     });
     if (dataSource === 'band') await this.purgeDemoRecordings();
     await this.loadActiveDevice();
+    await this.reminderRunner.load().catch(() => undefined);
     this.patch({ ready: true });
     void this.refreshSetMotion();
     void this.syncWorkoutStream();
@@ -1464,6 +1469,7 @@ export class AppController {
       await this.pruneRaw();
       await this.loadBandReports(deviceId);
       await this.syncAlarm(conn);
+      if (conn.session.isConnected) await this.reminderRunner.onSync(conn.session, conn.deviceId);
       if (result.signalRange !== null) {
         await this.afterSignalsFor(deviceId, result.signalRange, conn.session.clockOffsetS() ?? 0).catch((error: unknown) => {
           this.fail(error);
@@ -1994,6 +2000,24 @@ export class AppController {
   private patchAlarm(patch: Partial<AlarmView>): void {
     this.patch({ alarm: { ...this.snapshot.alarm, ...patch } });
   }
+
+  private readonly reminderRunner = new ReminderRunner({
+    ready: () => this.app !== null,
+    getSetting: (key) => this.requireApp().store.getSetting(key),
+    setSetting: (key, value) => this.requireApp().store.setSetting(key, value),
+    onBand: async (task) => {
+      await this.yieldQuietSync();
+      if (this.syncRun !== null || this.liveAbort !== null) throw new AppError('error.bandBusy');
+      await this.exclusive(async () => {
+        const conn = await this.ensureConnection();
+        await task(conn.session, conn.deviceId);
+      });
+    },
+    alarmEvents: (deviceId) => recentAlarmEvents(this.requireApp().store, deviceId, 60),
+    language: () => this.snapshot.settings.language,
+    view: () => this.snapshot.reminders,
+    patch: (reminders) => this.patch({ reminders }),
+  });
 
   private readonly alarmActionSet: AlarmActions = {
     save: async (plan: AlarmPlan): Promise<AlarmSaveOutcome> => {
@@ -3901,6 +3925,7 @@ export class AppController {
       readBandConfig: this.readBandConfig,
       bandActions: this.bandActionSet,
       alarmActions: this.alarmActionSet,
+      reminderActions: this.reminderRunner.actions,
       ecgActions: this.ecgActionSet,
       rawStreams: this.rawStreamSet,
       motionActions: this.motionActionSet,

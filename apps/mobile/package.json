@@ -12,6 +12,7 @@
     "@openhoop/sim": "file:../../packages/sim",
     "expo": "~58.1.3",
     "expo-build-properties": "~58.0.12",
+    "expo-calendar": "~58.0.8",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-document-picker": "~58.0.5",
