@@ -34,6 +34,14 @@ jobs:
       - run: npm run typecheck
       - name: Reminder tests
         run: npx vitest run packages/core/test/reminders.test.ts packages/core/test/quickAdd.test.ts packages/sim/test/reminders.test.ts
+      - name: Install the app's packages
+        run: npm ci
+        working-directory: apps/mobile
+      - name: App typecheck and reminder tests
+        working-directory: apps/mobile
+        run: |
+          npm run typecheck
+          npx jest __tests__/reminders.test.tsx __tests__/notifier.test.ts __tests__/alarmScreen.test.tsx
 
   android:
     name: Android APK (debug-signed)
